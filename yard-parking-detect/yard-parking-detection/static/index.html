@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Анализ свободных парковочных мест во дворе</title>
+<style>
+  body { font-family: Arial, sans-serif; max-width: 720px; margin: 40px auto; padding: 0 16px; }
+  h1 { font-size: 20px; }
+  #resultImage { max-width: 100%; border: 1px solid #ccc; margin-top: 12px; display: none; }
+  #stats { margin-top: 12px; font-size: 15px; }
+  button { padding: 8px 16px; cursor: pointer; }
+  .free { color: #128a12; font-weight: bold; }
+  .occupied { color: #b30000; font-weight: bold; }
+</style>
+</head>
+<body>
+  <h1>Анализ свободных парковочных мест во дворе</h1>
+  <p>Загрузите фотографию дворовой парковки — система определит,
+     какие места заняты, а какие свободны.</p>
+
+  <input type="file" id="imageInput" accept="image/*">
+  <button onclick="processImage()">Запустить обработку</button>
+
+  <img id="resultImage" src="" alt="Результат обработки">
+  <div id="stats"></div>
+
+  <script>
+    async function processImage() {
+      const input = document.getElementById('imageInput');
+      const statsDiv = document.getElementById('stats');
+      if (!input.files.length) {
+        statsDiv.textContent = 'Сначала выберите изображение.';
+        return;
+      }
+      statsDiv.textContent = 'Обработка...';
+
+      const formData = new FormData();
+      formData.append('image', input.files[0]);
+
+      const response = await fetch('/process', { method: 'POST', body: formData });
+      if (!response.ok) {
+        const err = await response.json().catch(() => ({}));
+        statsDiv.textContent = 'Ошибка: ' + (err.error || response.statusText);
+        return;
+      }
+      const data = await response.json();
+
+      const img = document.getElementById('resultImage');
+      img.src = data.result_image + '?' + Date.now();
+      img.style.display = 'block';
+
+      statsDiv.innerHTML =
+        `Всего мест: ${data.total} — ` +
+        `<span class="free">свободно: ${data.free}</span>, ` +
+        `<span class="occupied">занято: ${data.occupied}</span><br>` +
+        `Обнаружено автомобилей: ${data.cars_detected}. ` +
+        `Время обработки: ${data.processing_time_ms} мс.`;
+    }
+  </script>
+</body>
+</html>
